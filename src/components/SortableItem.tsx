@@ -13,6 +13,7 @@ type SortableItemProps = {
   listName: string;
   completed: boolean;
   onOpenLinks: () => void;
+  onOpenReminders: () => void;
   linkCount: number;
 };
 
@@ -22,6 +23,7 @@ const SortableItem = ({
   listName,
   completed,
   onOpenLinks,
+  onOpenReminders,
   linkCount,
 }: SortableItemProps) => {
   const [isChecked, setIsChecked] = useState(false);
@@ -126,31 +128,34 @@ const SortableItem = ({
             onClick={onOpenLinks}
             aria-label={
               linkCount > 0
-                ? `Open item links, ${linkCount} saved`
-                : 'Open item links'
+                ? `Open item links modal. Currently you have ${linkCount} saved links.`
+                : 'Open item links modal.'
             }
           >
             <span>
               <i className='fa-solid fa-link item-link-button-icon'></i>
             </span>{' '}
-            Links
             {linkCount > 0 && (
               <span className='item-links-count-alert' aria-hidden='true'>
                 {linkCount}
               </span>
             )}
           </button>
-          {/* INITIAL SET UP FOR REMINDERS - WILL BE UNCOMMENTED SOON */}
-          {/* <button className='item-reminders-button'>
+          <button
+            type='button'
+            className='item-reminders-button'
+            onClick={onOpenReminders}
+            aria-label={`Open reminders for ${itemText}`}
+          >
             <span>
               <i className='fa-regular fa-calendar-days item-reminders-icon'></i>
             </span>{' '}
-            Reminders
-          </button> */}
+          </button>
           <i
             className='fa-solid fa-trash-can'
             onClick={handleDeleteClick}
             style={{ color: isSelected ? 'red' : 'black' }}
+            aria-label={`Delete item ${itemText}`}
           ></i>
         </div>
       </li>

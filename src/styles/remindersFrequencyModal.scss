@@ -1,0 +1,63 @@
+.reminders-frequency-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.reminders-frequency-modal {
+  display: flex;
+  flex-direction: column;
+  min-height: 60%;
+  max-height: 60%;
+  width: 80%;
+  max-width: 32rem;
+  padding: 1rem;
+  border: 2px solid var(--off-black);
+  border-radius: 5px;
+  background: var(--white);
+
+  h3 {
+    margin-top: 0;
+  }
+
+  .reminders-frequency-content {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+
+    .reminders-frequency-dropdown {
+      margin-bottom: 1rem;
+      display: flex;
+    }
+
+    .reminder-description-textarea {
+      margin-bottom: 1rem;
+      min-width: 90%;
+      max-width: 90%;
+      min-height: 3rem;
+    }
+  }
+
+  .frequency-selection-select-date-button,
+  .frequency-selection-cancel-button {
+    padding: 0.5rem;
+    border: 1px solid var(--off-black);
+    border-radius: 5px;
+    color: var(--off-black);
+    background: var(--white);
+  }
+
+  .frequency-selection-select-date-button {
+    margin-bottom: 1rem;
+  }
+
+  .frequency-selection-cancel-button {
+    flex-shrink: 0;
+    margin-top: 1rem;
+  }
+}

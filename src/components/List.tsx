@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { arrayMove } from '@dnd-kit/sortable';
 import ItemLinksModal from './ItemLinksModal';
+import RemindersFrequencyModal from './RemindersFrequencyModal';
 import type { DragEndEvent } from '@dnd-kit/core';
 import {
   DndContext,
@@ -32,15 +33,23 @@ const List = () => {
     syncEditedState,
     addLinkToItem,
   } = useList();
-  const activeList = lists.find((list) => list.id === selectedListId);
   const [activeLinksItemId, setActiveLinksItemId] = useState<string | null>(
     null,
   );
+  const [activeReminderItemId, setActiveReminderItemId] = useState<
+    string | null
+  >(null);
+
+  const activeList = lists.find((list) => list.id === selectedListId);
 
   const { showNotification } = useNotifications();
 
   const activeLinksItem = activeList?.items.find(
     (item) => item.id === activeLinksItemId,
+  );
+
+  const activeReminderItem = activeList?.items.find(
+    (item) => item.id === activeReminderItemId,
   );
 
   const handleAddLink = async (link: NewItemLink): Promise<boolean> => {
@@ -75,7 +84,7 @@ const List = () => {
   /**
    * Handles the sequence of events after the user has finished dragging a SortableItem.
    * This function will a. update list data in which a SortableItem gets dragged and dropped,
-   * b. check if the list has actually been updated by the user, and if so,
+   * b. check if the list has actually been updated by the user, and if so, returns that list, with the updated index of the moved list item.
    */
   const handleOnDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -150,6 +159,7 @@ const List = () => {
                 itemText={item.itemText}
                 completed={item.completed}
                 onOpenLinks={() => setActiveLinksItemId(item.id)}
+                onOpenReminders={() => setActiveReminderItemId(item.id)}
                 linkCount={item.links?.length ?? 0}
               />
             ))}
@@ -162,6 +172,12 @@ const List = () => {
           links={activeLinksItem.links ?? []}
           onAddLink={handleAddLink}
           onClose={() => setActiveLinksItemId(null)}
+        />
+      )}
+      {activeReminderItem && (
+        <RemindersFrequencyModal
+          itemName={activeReminderItem.itemText}
+          onClose={() => setActiveReminderItemId(null)}
         />
       )}
     </div>
