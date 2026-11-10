@@ -1,5 +1,7 @@
-import '../styles/remindersFrequencyModal.scss';
 import { useState } from 'react';
+import RemindersCalendar from './RemindersCalendar';
+
+import '../styles/remindersFrequencyModal.scss';
 
 type ReminderFrequency =
   | 'one-time'
@@ -19,7 +21,20 @@ const RemindersFrequencyModal = ({
   onClose,
 }: RemindersFrequencyModalProps) => {
   const [frequency, setFrequency] = useState<ReminderFrequency | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [description, setDescription] = useState('');
+  const [showCalendar, setShowCalendar] = useState(false);
+
+  if (showCalendar) {
+    return (
+      <RemindersCalendar
+        selectedDate={selectedDate}
+        onSelectDate={setSelectedDate}
+        onGoBackToFrequencyChooser={() => setShowCalendar(false)}
+        onGoBackToLists={onClose}
+      />
+    );
+  }
 
   return (
     <div className='reminders-frequency-modal-mask' onClick={onClose}>
@@ -74,6 +89,7 @@ const RemindersFrequencyModal = ({
           <button
             type='button'
             className='frequency-selection-select-date-button'
+            onClick={() => setShowCalendar(true)}
             disabled={frequency === null}
           >
             Select a date <i className='fa-solid fa-arrow-right'></i>

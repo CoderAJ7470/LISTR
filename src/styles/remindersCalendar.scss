@@ -1,0 +1,20 @@
+.reminder-calendar-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  height: 100vh; // for older versions of browsers or old browsers
+  height: 100dvh;
+  overflow: hidden;
+  padding: 1rem;
+  background: var(--white);
+}
+
+.reminder-calendar-actions {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+}

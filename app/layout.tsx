@@ -6,6 +6,9 @@ import { NotificationsSlideoutProvider } from './context/NotificationsSlideoutCo
 import '../src/styles/main.scss';
 import '../src/styles/wrapper.scss';
 
+// React Daypicker style sheet
+import '@daypicker/react/style.css';
+
 import '@fortawesome/fontawesome-free/css/all.min.css';
 
 export const metadata = {
