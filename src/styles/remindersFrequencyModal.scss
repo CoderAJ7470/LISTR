@@ -48,16 +48,23 @@
     padding: 0.5rem;
     border: 1px solid var(--off-black);
     border-radius: 5px;
-    color: var(--off-black);
-    background: var(--white);
   }
 
   .frequency-selection-select-date-button {
     margin-bottom: 1rem;
+    color: var(--white);
+    background: var(--sky-blue);
+
+    &:disabled {
+      color: var(--disabled-text);
+      background-color: var(--disabled-background);
+    }
   }
 
   .frequency-selection-cancel-button {
     flex-shrink: 0;
     margin-top: 1rem;
+    color: var(--off-black);
+    background: var(--white);
   }
 }
