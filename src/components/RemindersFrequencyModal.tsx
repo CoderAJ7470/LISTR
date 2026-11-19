@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import RemindersCalendar from './RemindersCalendar';
+import {
+  reminderFrequencyChoices,
+  type ReminderFrequency,
+  type CustomDateSelectionMode,
+} from '../helpers/calendarHelpers';
+import type { DateRange } from '@daypicker/react';
 
 import '../styles/remindersFrequencyModal.scss';
-
-type ReminderFrequency =
-  | 'one-time'
-  | 'daily'
-  | 'weekly'
-  | 'monthly'
-  | 'yearly'
-  | 'custom';
 
 type RemindersFrequencyModalProps = {
   itemName: string;
@@ -22,16 +20,34 @@ const RemindersFrequencyModal = ({
 }: RemindersFrequencyModalProps) => {
   const [frequency, setFrequency] = useState<ReminderFrequency | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
+  const [selectedDateRange, setSelectedDateRange] = useState<
+    DateRange | undefined
+  >();
+  const [selectedDates, setSelectedDates] = useState<Date[] | undefined>();
   const [description, setDescription] = useState('');
   const [showCalendar, setShowCalendar] = useState(false);
+  const [customDateSelectionMode, setCustomDateSelectionMode] =
+    useState<CustomDateSelectionMode | null>(null);
+
+  // Clears the custom
+  const clearCustomDateSelection = () => {
+    setSelectedDateRange(undefined);
+    setSelectedDates(undefined);
+  };
 
   if (showCalendar) {
     return (
       <RemindersCalendar
         selectedDate={selectedDate}
         onSelectDate={setSelectedDate}
+        selectedDateRange={selectedDateRange}
+        onSelectDateRange={setSelectedDateRange}
+        selectedDates={selectedDates}
+        onSelectNonContinuousDates={setSelectedDates}
         onGoBackToFrequencyChooser={() => setShowCalendar(false)}
         onGoBackToLists={onClose}
+        customDateSelectionMode={customDateSelectionMode}
+        onClearCustomDateSelection={clearCustomDateSelection}
       />
     );
   }
@@ -45,35 +61,79 @@ const RemindersFrequencyModal = ({
         aria-labelledby='reminders-frequency-title'
         onClick={(event) => event.stopPropagation()}
       >
-        <h3 id='reminders-frequency-title'>
+        <h3 className='reminders-frequency-title'>
           Set a reminder for item "{itemName}"
         </h3>
         <div className='reminders-frequency-content'>
+          <p>Choose a reminder frequency for item "{itemName}" below.</p>
           <p>
-            Choose a reminder frequency for item "{itemName}" below. After
-            choosing the frequency, you can select the start date from the
-            calendar on the next page.
+            After you choose a frequency, select a date in the calendar (will
+            slide in from the right). To change your selection, simply tap/click
+            another date.{' '}
+            <b>
+              You can select dates through Dec. 31st eight years from the
+              current year.
+            </b>
           </p>
 
-          <label htmlFor='reminder-frequency'>Reminder frequency:</label>
-          <select
-            id='reminder-frequency'
-            className='reminders-frequency-dropdown'
-            value={frequency ?? ''}
-            onChange={(event) =>
-              setFrequency(event.target.value as ReminderFrequency)
-            }
-          >
-            <option value='' disabled>
-              Choose a frequency
-            </option>
-            <option value='one-time'>One time</option>
-            <option value='daily'>Daily</option>
-            <option value='weekly'>Weekly</option>
-            <option value='monthly'>Monthly</option>
-            <option value='yearly'>Yearly</option>
-            <option value='custom'>Custom dates</option>
-          </select>
+          <fieldset className='reminder-frequency-options'>
+            <legend>One-time reminders:</legend>
+
+            {reminderFrequencyChoices.map(([value, label]) => (
+              <label key={value}>
+                <input
+                  type='radio'
+                  name='reminder-frequency'
+                  className='reminder-frequency-radio-options'
+                  value={value}
+                  checked={frequency === value}
+                  onChange={() => {
+                    setFrequency(value as ReminderFrequency);
+                    setCustomDateSelectionMode(null);
+                  }}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+
+          <fieldset className='reminder-frequency-options'>
+            <legend>Custom dates - choose one</legend>
+
+            <div
+              className='custom-date-selection-modes-wrapper'
+              role='radiogroup'
+              aria-label='Choose how to select custom reminder dates'
+            >
+              <label>
+                <input
+                  type='radio'
+                  name='custom-date-selection-mode'
+                  className='reminder-frequency-radio-options'
+                  checked={customDateSelectionMode === 'range'}
+                  onChange={() => {
+                    setCustomDateSelectionMode('range');
+                    setFrequency(null);
+                  }}
+                />
+                Date range - for example, Jan. 1 - Jan. 4
+              </label>
+
+              <label>
+                <input
+                  type='radio'
+                  name='custom-date-selection-mode'
+                  className='reminder-frequency-radio-options'
+                  checked={customDateSelectionMode === 'multiple'}
+                  onChange={() => {
+                    setCustomDateSelectionMode('multiple');
+                    setFrequency(null);
+                  }}
+                />
+                Individual dates - for example, Jan. 1, Jan. 8, and Feb. 12
+              </label>
+            </div>
+          </fieldset>
 
           <label htmlFor='reminder-description'>
             Add a description for this reminder (optional):
@@ -90,9 +150,10 @@ const RemindersFrequencyModal = ({
             type='button'
             className='frequency-selection-select-date-button'
             onClick={() => setShowCalendar(true)}
-            disabled={frequency === null}
+            disabled={frequency === null && customDateSelectionMode === null}
           >
-            Select a date <i className='fa-solid fa-arrow-right'></i>
+            {customDateSelectionMode ? 'Select dates' : 'Select a date'}{' '}
+            <i className='fa-solid fa-arrow-right'></i>
           </button>
         </div>
         <button

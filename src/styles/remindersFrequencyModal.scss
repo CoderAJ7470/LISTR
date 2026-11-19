@@ -13,7 +13,7 @@
   display: flex;
   flex-direction: column;
   min-height: 60%;
-  max-height: 60%;
+  max-height: 80%;
   width: 80%;
   max-width: 32rem;
   padding: 1rem;
@@ -21,8 +21,9 @@
   border-radius: 5px;
   background: var(--white);
 
-  h3 {
+  .reminders-frequency-title {
     margin-top: 0;
+    margin-bottom: 0;
   }
 
   .reminders-frequency-content {
@@ -30,9 +31,30 @@
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
 
-    .reminders-frequency-dropdown {
-      margin-bottom: 1rem;
+    .reminder-frequency-options {
+      margin: 0 0 1rem;
+
+      label {
+        display: flex;
+        justify-content: flex-start;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+      }
+
+      .reminder-frequency-radio-options {
+        margin: 0;
+        flex-shrink: 0;
+      }
+    }
+
+    .custom-date-selection-modes-wrapper {
       display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+
+      label {
+        align-items: baseline;
+      }
     }
 
     .reminder-description-textarea {

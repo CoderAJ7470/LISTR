@@ -19,6 +19,14 @@
   }
 }
 
+.clear-custom-date-selection-button {
+  color: var(--off-black);
+  background-color: var(--white);
+  border-radius: 5px;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
 .reminder-calendar-actions {
   display: flex;
   flex-direction: column;

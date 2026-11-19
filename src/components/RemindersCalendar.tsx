@@ -3,28 +3,75 @@
 import { useEffect, useState } from 'react';
 import { DayPicker } from '@daypicker/react';
 import { exitCalendar } from '../helpers/calendarHelpers';
+import { type CustomDateSelectionMode } from '../helpers/calendarHelpers';
+import type { DateRange } from '@daypicker/react';
 
 import '../styles/remindersCalendar.scss';
 
 type RemindersCalendarProps = {
   selectedDate: Date | undefined;
+  selectedDateRange: DateRange | undefined;
+  onSelectDateRange: (range: DateRange | undefined) => void;
+  selectedDates: Date[] | undefined;
+  onSelectNonContinuousDates: (dates: Date[] | undefined) => void;
   onSelectDate: (date: Date | undefined) => void;
   onGoBackToFrequencyChooser: () => void;
   onGoBackToLists: () => void;
+  customDateSelectionMode: CustomDateSelectionMode | null;
+  onClearCustomDateSelection: () => void;
 };
 
 const RemindersCalendar = ({
   selectedDate,
+  selectedDateRange,
+  onSelectDateRange,
+  selectedDates,
+  onSelectNonContinuousDates,
   onSelectDate,
   onGoBackToFrequencyChooser,
   onGoBackToLists,
+  customDateSelectionMode,
+  onClearCustomDateSelection,
 }: RemindersCalendarProps) => {
+  let hasCustomSelection = false;
   const [isExiting, setIsExiting] = useState(false);
+
+  /**
+   * Constants for limiting selectable dates to Dec. 31st 8 years out from the current year.
+   */
+  // users can select a maximum of eight years out from the current year
+  const MAX_YEARS_AHEAD = 8;
+
+  // Because December is the 11th index (Date constructor is zero-based)
+  const DECEMBER_MONTH_INDEX = 11;
+
+  // First and last day of December
+  const FIRST_DAY_OF_MONTH = 1;
+  const LAST_DAY_OF_DECEMBER = 31;
+
+  /** End of constants for limiting selection of dates 8 years out to Dec. 31st 8 years out from current year
+   */
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  const currentMonth = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    FIRST_DAY_OF_MONTH,
+  );
+
+  const lastSelectableDate = new Date(
+    today.getFullYear() + MAX_YEARS_AHEAD,
+    DECEMBER_MONTH_INDEX,
+    LAST_DAY_OF_DECEMBER,
+  );
+
+  const lastSelectableMonth = new Date(
+    today.getFullYear() + MAX_YEARS_AHEAD,
+    DECEMBER_MONTH_INDEX,
+    FIRST_DAY_OF_MONTH,
+  );
 
   // This is here essentially to prevent a scrollbar from appearing when a. a list that causes a scrollbar to appear is present on the screen and b. the user open the reminders calendar. When both these conditions are met, the scrollbar from the overflow list is still visible in the calendar view, so we need a way to temporarily "block" that scrollbar from appearing. Thus, this useEffect, which removes any overflow styling set on the List component.
   useEffect(() => {
@@ -36,6 +83,57 @@ const RemindersCalendar = ({
     };
   }, []);
 
+  const datePickerLimits = {
+    disabled: [{ before: today }, { after: lastSelectableDate }],
+    startMonth: currentMonth,
+    endMonth: lastSelectableMonth,
+  };
+
+  /**
+   * Provides the user with a DayPicker, set to the mode based on what the user has selected, either a range of continuous dates (range), or multiple, non-continuous dates, or a single date as the default mode
+   * @returns
+   */
+  const renderDayPicker = () => {
+    switch (customDateSelectionMode) {
+      case 'range':
+        return (
+          <DayPicker
+            {...datePickerLimits}
+            mode='range'
+            selected={selectedDateRange}
+            onSelect={onSelectDateRange}
+          />
+        );
+
+      case 'multiple':
+        return (
+          <DayPicker
+            {...datePickerLimits}
+            mode='multiple'
+            selected={selectedDates}
+            onSelect={onSelectNonContinuousDates}
+          />
+        );
+
+      default:
+        return (
+          <DayPicker
+            {...datePickerLimits}
+            mode='single'
+            selected={selectedDate}
+            onSelect={onSelectDate}
+          />
+        );
+    }
+  };
+
+  // Determines whether the user has selected a custom date range, and if so, whether it is a continuous range of dates, or multiple non-continuous dates.
+  if (customDateSelectionMode === 'range') {
+    hasCustomSelection = Boolean(selectedDateRange?.from);
+  } else if (customDateSelectionMode === 'multiple') {
+    hasCustomSelection = Boolean(selectedDates?.length);
+  }
+
   return (
     <main
       className={`reminder-calendar-screen${isExiting ? ' is-exiting' : ''}`}
@@ -43,14 +141,19 @@ const RemindersCalendar = ({
       <div className='reminder-calendar-content'>
         <h3>Select a reminder date for item</h3>
 
-        <DayPicker
-          mode='single'
-          disabled={{ before: today }}
-          startMonth={currentMonth}
-          selected={selectedDate}
-          onSelect={onSelectDate}
-        />
+        {renderDayPicker()}
       </div>
+
+      {hasCustomSelection && (
+        <button
+          type='button'
+          className='clear-custom-date-selection-button'
+          onClick={onClearCustomDateSelection}
+          disabled={isExiting}
+        >
+          Clear selected dates
+        </button>
+      )}
 
       <div className='reminder-calendar-actions'>
         <button
@@ -61,7 +164,8 @@ const RemindersCalendar = ({
           }
           disabled={isExiting}
         >
-          Go back to frequency chooser
+          <i className='fa-solid fa-arrow-left'></i> Go back to frequency
+          chooser
         </button>
 
         <button
@@ -70,7 +174,7 @@ const RemindersCalendar = ({
           onClick={() => exitCalendar(isExiting, setIsExiting, onGoBackToLists)}
           disabled={isExiting}
         >
-          Exit and go back to lists
+          <i className='fa-solid fa-arrow-left'></i> Exit and go back to lists
         </button>
       </div>
     </main>
