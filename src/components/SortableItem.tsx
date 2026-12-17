@@ -15,6 +15,7 @@ type SortableItemProps = {
   onOpenLinks: () => void;
   onOpenReminders: () => void;
   linkCount: number;
+  hasReminder: boolean;
 };
 
 const SortableItem = ({
@@ -25,6 +26,7 @@ const SortableItem = ({
   onOpenLinks,
   onOpenReminders,
   linkCount,
+  hasReminder,
 }: SortableItemProps) => {
   const [isChecked, setIsChecked] = useState(false);
   const { attributes, listeners, setNodeRef, transform, transition } =
@@ -150,6 +152,11 @@ const SortableItem = ({
             <span>
               <i className='fa-regular fa-calendar-days item-reminders-icon'></i>
             </span>{' '}
+            {hasReminder && (
+              <span className='item-reminders-alert' aria-hidden='true'>
+                R
+              </span>
+            )}
           </button>
           <i
             className='fa-solid fa-trash-can'

@@ -12,12 +12,14 @@ import { v4 as uuidv4 } from 'uuid';
 import { MAX_LINKS_PER_ITEM } from '../../src/helpers/addNewLinkFormValidation';
 import { databases } from '../../src/lib/appwrite';
 import { DATABASE_ID, TABLE_ID } from '../../src/lib/constants';
+import type { ItemReminder } from '../../src/helpers/calendarHelpers';
 
 type ListItem = {
   id: string;
   itemText: string;
   completed: boolean;
   links?: ItemLink[];
+  reminder?: ItemReminder;
 };
 
 type List = {
@@ -61,6 +63,12 @@ interface ListContextType {
     itemId: string,
     link: Omit<ItemLink, 'id'>,
   ) => Promise<void>;
+  saveReminderForItem: (
+    listId: string,
+    itemId: string,
+    reminder: ItemReminder,
+  ) => Promise<void>;
+  deleteReminderForItem: (listId: string, itemId: string) => Promise<void>;
 }
 
 const ListContext = createContext<ListContextType | undefined>(undefined);
@@ -207,6 +215,98 @@ export const CreateListFormProvider = ({ children }: ProviderProps) => {
     );
   };
 
+  /**
+   * Creates and saves an item for a reminder that is being set by the user. The reminder is added to the current list item's object, then persisted to Appwrite, then the function updates the local list state with the reminder that was added.
+   *
+   * @param listId - The id of the list in which a reminder is being saved
+   * @param itemId - The id of the item for which the reminder is being saved
+   * @param reminder - The reminder that is getting created for a particular list item
+   */
+  const saveReminderForItem = async (
+    listId: string,
+    itemId: string,
+    reminder: ItemReminder,
+  ) => {
+    const list = lists.find((currentList) => currentList.id === listId);
+    const item = list?.items.find((currentItem) => currentItem.id === itemId);
+
+    if (!list || !item) {
+      throw new Error('List item not found.');
+    }
+
+    const updatedItems = list.items.map((currentItem) =>
+      currentItem.id === itemId ? { ...currentItem, reminder } : currentItem,
+    );
+
+    await databases.updateDocument(DATABASE_ID, TABLE_ID, listId, {
+      items: JSON.stringify(updatedItems),
+    });
+
+    setLists((currentLists) =>
+      currentLists.map((currentList) =>
+        currentList.id === listId
+          ? { ...currentList, items: updatedItems }
+          : currentList,
+      ),
+    );
+
+    setCompareLists((currentLists) =>
+      currentLists.map((currentList) =>
+        currentList.id === listId
+          ? { ...currentList, items: updatedItems }
+          : currentList,
+      ),
+    );
+
+    showNotification('success', 'Reminder saved successfully.');
+  };
+
+  /**
+   * Persists the item without its reminder, updates both local list states, and shows the success slideout.
+   *
+   * @param listId - the id of the list, in which there is an item whose reminder is being deleted
+   * @param itemId - The id of the item whose reminder is being deleted
+   */
+  const deleteReminderForItem = async (listId: string, itemId: string) => {
+    const list = lists.find((currentList) => currentList.id === listId);
+    const item = list?.items.find((currentItem) => currentItem.id === itemId);
+
+    if (!list || !item) {
+      throw new Error('List item not found.');
+    }
+
+    const updatedItems = list.items.map((currentItem) =>
+      currentItem.id === itemId
+        ? { ...currentItem, reminder: undefined }
+        : currentItem,
+    );
+
+    await databases.updateDocument(DATABASE_ID, TABLE_ID, listId, {
+      items: JSON.stringify(updatedItems),
+    });
+
+    setLists((currentLists) =>
+      currentLists.map((currentList) =>
+        currentList.id === listId
+          ? { ...currentList, items: updatedItems }
+          : currentList,
+      ),
+    );
+
+    setCompareLists((currentLists) =>
+      currentLists.map((currentList) =>
+        currentList.id === listId
+          ? { ...currentList, items: updatedItems }
+          : currentList,
+      ),
+    );
+
+    showNotification(
+      'success',
+      `Reminder deleted successfully for item "${item.itemText}"`,
+    );
+  };
+
   const saveItemsMarkedAsComplete = async (
     listId: string,
     itemId: string,
@@ -246,7 +346,7 @@ export const CreateListFormProvider = ({ children }: ProviderProps) => {
       const formattedList = response.documents.map((document) => {
         const parsedItems = document.items ? JSON.parse(document.items) : [];
 
-        console.log('Items from Appwrite:', parsedItems);
+        // console.log('Items from Appwrite:', parsedItems);
 
         return {
           id: document.$id,
@@ -295,6 +395,8 @@ export const CreateListFormProvider = ({ children }: ProviderProps) => {
         saveEditedLists,
         saveItemsMarkedAsComplete,
         addLinkToItem,
+        saveReminderForItem,
+        deleteReminderForItem,
       }}
     >
       {children}

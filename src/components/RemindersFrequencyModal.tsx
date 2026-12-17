@@ -1,22 +1,32 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import RemindersCalendar from './RemindersCalendar';
 import {
   reminderFrequencyChoices,
   type ReminderFrequency,
   type CustomDateSelectionMode,
+  type ItemReminder,
+  toLocalDateString,
+  fromLocalDateString,
 } from '../helpers/calendarHelpers';
+import CurrentListItemReminders from './CurrentListItemReminders';
 import type { DateRange } from '@daypicker/react';
 
 import '../styles/remindersFrequencyModal.scss';
 
 type RemindersFrequencyModalProps = {
   itemName: string;
+  itemReminder?: ItemReminder;
   onClose: () => void;
+  onSaveReminder: (reminder: ItemReminder) => Promise<boolean>;
+  onDeleteReminder: () => Promise<boolean>;
 };
 
 const RemindersFrequencyModal = ({
   itemName,
+  itemReminder,
   onClose,
+  onSaveReminder,
+  onDeleteReminder,
 }: RemindersFrequencyModalProps) => {
   const [frequency, setFrequency] = useState<ReminderFrequency | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
@@ -28,16 +38,165 @@ const RemindersFrequencyModal = ({
   const [showCalendar, setShowCalendar] = useState(false);
   const [customDateSelectionMode, setCustomDateSelectionMode] =
     useState<CustomDateSelectionMode | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isEditingReminder, setIsEditingReminder] = useState(false);
+  const [showCurrentReminder, setShowCurrentReminder] = useState(
+    Boolean(itemReminder),
+  );
 
-  // Clears the custom
+  const canSaveReminder =
+    (frequency !== null && selectedDate !== undefined) ||
+    (customDateSelectionMode === 'range' &&
+      selectedDateRange?.from !== undefined &&
+      selectedDateRange.to !== undefined) ||
+    (customDateSelectionMode === 'multiple' && Boolean(selectedDates?.length));
+
+  const descriptionTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const textarea = descriptionTextareaRef.current;
+    if (!textarea) return;
+
+    textarea.style.height = 'auto';
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  }, [description]);
+
+  // Clears the dates selected by the user, in any mode
   const clearCustomDateSelection = () => {
     setSelectedDateRange(undefined);
     setSelectedDates(undefined);
+    setSelectedDate(undefined);
   };
+
+  /**
+   * Loads the current reminder data - the reminder's note if the user has previously saved it, as well as the selected date/s in the RemindersFrequencyModal.
+   *
+   * @returns out of the function if no calendar reminder has been set for the current item
+   */
+  const handleEditReminder = () => {
+    if (!itemReminder) return;
+
+    setDescription(itemReminder.description);
+    setSelectedDate(undefined);
+    setSelectedDateRange(undefined);
+    setSelectedDates(undefined);
+    setIsEditingReminder(true);
+
+    if (itemReminder.selection.type === 'single') {
+      setFrequency(itemReminder.selection.frequency);
+      setSelectedDate(fromLocalDateString(itemReminder.selection.date));
+      setCustomDateSelectionMode(null);
+    } else if (itemReminder.selection.type === 'range') {
+      setFrequency(null);
+      setCustomDateSelectionMode('range');
+      setSelectedDateRange({
+        from: fromLocalDateString(itemReminder.selection.startDate),
+        to: fromLocalDateString(itemReminder.selection.endDate),
+      });
+    } else {
+      setFrequency(null);
+      setCustomDateSelectionMode('multiple');
+      setSelectedDates(itemReminder.selection.dates.map(fromLocalDateString));
+    }
+
+    setShowCurrentReminder(false);
+  };
+
+  /**
+   * Collects the date/s selected by the user, then saves the date/s to Appwrite and the local state.
+   *
+   * @returns out of the function if no reminder date was chosen or the saving process is still running.
+   */
+  const handleSaveReminder = async () => {
+    let reminder: ItemReminder | null = null;
+
+    if (frequency && selectedDate) {
+      reminder = {
+        description,
+        selection: {
+          type: 'single',
+          frequency,
+          date: toLocalDateString(selectedDate),
+        },
+      };
+    } else if (
+      customDateSelectionMode === 'range' &&
+      selectedDateRange?.from &&
+      selectedDateRange.to
+    ) {
+      reminder = {
+        description,
+        selection: {
+          type: 'range',
+          startDate: toLocalDateString(selectedDateRange.from),
+          endDate: toLocalDateString(selectedDateRange.to),
+        },
+      };
+    } else if (
+      customDateSelectionMode === 'multiple' &&
+      selectedDates?.length
+    ) {
+      reminder = {
+        description,
+        selection: {
+          type: 'multiple',
+          dates: selectedDates.map(toLocalDateString),
+        },
+      };
+    }
+
+    if (!reminder || isSaving) return;
+
+    setIsSaving(true);
+
+    try {
+      const saved = await onSaveReminder(reminder);
+      if (saved) onClose();
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  /**
+   * Deletes reminder and closes this modal.
+   */
+  const handleDeleteReminder = async () => {
+    const deleted = await onDeleteReminder();
+    if (deleted) onClose();
+  };
+
+  if (showCurrentReminder && itemReminder) {
+    return (
+      <div className='reminders-frequency-modal-mask' onClick={onClose}>
+        <section
+          className='reminders-frequency-modal'
+          role='dialog'
+          aria-modal='true'
+          onClick={(event) => event.stopPropagation()}
+        >
+          <CurrentListItemReminders
+            itemName={itemName}
+            itemReminder={itemReminder}
+            onEditReminder={handleEditReminder}
+            onDeleteReminder={handleDeleteReminder}
+          />
+
+          <button
+            type='button'
+            className='frequency-selection-cancel-button'
+            onClick={onClose}
+          >
+            Cancel and exit
+          </button>
+        </section>
+      </div>
+    );
+  }
 
   if (showCalendar) {
     return (
       <RemindersCalendar
+        itemName={itemName}
         selectedDate={selectedDate}
         onSelectDate={setSelectedDate}
         selectedDateRange={selectedDateRange}
@@ -48,6 +207,18 @@ const RemindersFrequencyModal = ({
         onGoBackToLists={onClose}
         customDateSelectionMode={customDateSelectionMode}
         onClearCustomDateSelection={clearCustomDateSelection}
+        reminderFrequency={frequency}
+        handleSaveReminder={handleSaveReminder}
+        canSaveReminder={canSaveReminder}
+        isSaving={isSaving}
+        onGoBackToCurrentReminder={
+          isEditingReminder
+            ? () => {
+                setShowCalendar(false);
+                setShowCurrentReminder(true);
+              }
+            : undefined
+        }
       />
     );
   }
@@ -62,10 +233,16 @@ const RemindersFrequencyModal = ({
         onClick={(event) => event.stopPropagation()}
       >
         <h3 className='reminders-frequency-title'>
-          Set a reminder for item "{itemName}"
+          {isEditingReminder
+            ? 'Edit Reminder'
+            : `Set a reminder for item "${itemName}"`}
         </h3>
         <div className='reminders-frequency-content'>
-          <p>Choose a reminder frequency for item "{itemName}" below.</p>
+          <p>
+            {isEditingReminder
+              ? `Edit the current reminder for item "${itemName}".`
+              : `Choose a reminder frequency for item "${itemName}" below.`}
+          </p>
           <p>
             After you choose a frequency, select a date in the calendar (will
             slide in from the right). To change your selection, simply tap/click
@@ -141,6 +318,7 @@ const RemindersFrequencyModal = ({
           <textarea
             id='reminder-description'
             className='reminder-description-textarea'
+            ref={descriptionTextareaRef}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder="For example, 'Renew driver's license'"

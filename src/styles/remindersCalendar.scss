@@ -19,14 +19,6 @@
   }
 }
 
-.clear-custom-date-selection-button {
-  color: var(--off-black);
-  background-color: var(--white);
-  border-radius: 5px;
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-}
-
 .reminder-calendar-actions {
   display: flex;
   flex-direction: column;
@@ -34,10 +26,34 @@
   gap: 0.5rem;
   padding-top: 0.75rem;
 
-  .back-to-frequency-chooser-button {
-    margin-bottom: 1rem;
+  .frequency-selection-save-reminder-button {
+    color: var(--white);
+    background-color: var(--sky-blue);
+    border-radius: 5px;
+    margin-top: 1rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+
+    &:disabled {
+      color: var(--disabled-text);
+      background-color: var(--disabled-background);
+    }
   }
 
+  .clear-custom-date-selection-button {
+    color: var(--white);
+    background-color: var(--required-or-warning);
+    border-radius: 5px;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+
+    &:disabled {
+      color: var(--disabled-text);
+      background-color: var(--disabled-background);
+    }
+  }
+
+  .back-to-current-reminders-button,
   .exit-to-lists-button,
   .back-to-frequency-chooser-button {
     color: var(--off-black);
@@ -45,6 +61,10 @@
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
     border-radius: 5px;
+  }
+
+  button {
+    margin-bottom: 0.5rem;
   }
 }
 

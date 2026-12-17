@@ -23,6 +23,7 @@ import type { NewItemLink } from './ItemLinks';
 import { useNotifications } from '../../app/context/NotificationsSlideoutContext';
 
 import '../styles/list.scss';
+import type { ItemReminder } from '../helpers/calendarHelpers';
 
 const List = () => {
   const {
@@ -32,10 +33,13 @@ const List = () => {
     isLoading,
     syncEditedState,
     addLinkToItem,
+    saveReminderForItem,
+    deleteReminderForItem,
   } = useList();
   const [activeLinksItemId, setActiveLinksItemId] = useState<string | null>(
     null,
   );
+
   const [activeReminderItemId, setActiveReminderItemId] = useState<
     string | null
   >(null);
@@ -52,6 +56,12 @@ const List = () => {
     (item) => item.id === activeReminderItemId,
   );
 
+  /**
+   * Adds a link to the list item chosen by the user.
+   *
+   * @param link The new link being added to the list item
+   * @returns a boolean value as a Promise
+   */
   const handleAddLink = async (link: NewItemLink): Promise<boolean> => {
     if (!activeList || !activeLinksItemId) return false;
 
@@ -61,6 +71,45 @@ const List = () => {
     } catch (error) {
       console.error('Failed to save item link:', error);
       showNotification('error', 'Unable to save link. Please try again.');
+      return false;
+    }
+  };
+
+  /**
+   * Adds a calendar reminder for the list item chosen by the user.
+   *
+   * @param reminder - The calendar reminder for the list item
+   * @returns a boolean value as a Promise
+   */
+  const handleAddReminderToListItem = async (
+    reminder: ItemReminder,
+  ): Promise<boolean> => {
+    if (!activeList || !activeReminderItemId) return false;
+
+    try {
+      await saveReminderForItem(activeList.id, activeReminderItemId, reminder);
+      return true;
+    } catch (error) {
+      console.error('Failed to save remindr for the current item:', error);
+      showNotification('error', 'Unable to save reminder. Please try again.');
+      return false;
+    }
+  };
+
+  /**
+   * Deletes a reminder that was set for a given list item, if the user decides to delete it.
+   *
+   * @returns a boolean - true if the reminder for the list item was successfully deleted, and false otherwise.
+   */
+  const handleDeleteReminderFromListItem = async (): Promise<boolean> => {
+    if (!activeList || !activeReminderItemId) return false;
+
+    try {
+      await deleteReminderForItem(activeList.id, activeReminderItemId);
+      return true;
+    } catch (error) {
+      console.error('Failed to delete reminder for the current item:', error);
+      showNotification('error', 'Unable to delete reminder. Please try again.');
       return false;
     }
   };
@@ -161,6 +210,7 @@ const List = () => {
                 onOpenLinks={() => setActiveLinksItemId(item.id)}
                 onOpenReminders={() => setActiveReminderItemId(item.id)}
                 linkCount={item.links?.length ?? 0}
+                hasReminder={Boolean(item.reminder)}
               />
             ))}
           </ul>
@@ -177,7 +227,10 @@ const List = () => {
       {activeReminderItem && (
         <RemindersFrequencyModal
           itemName={activeReminderItem.itemText}
+          itemReminder={activeReminderItem.reminder}
           onClose={() => setActiveReminderItemId(null)}
+          onSaveReminder={handleAddReminderToListItem}
+          onDeleteReminder={handleDeleteReminderFromListItem}
         />
       )}
     </div>

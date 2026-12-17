@@ -1,0 +1,34 @@
+.current-list-item-dates {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--dark-beige);
+
+  .list-item-dates-title {
+    margin-top: 0;
+  }
+
+  ul {
+    margin-bottom: 0;
+  }
+}
+
+.list-item-notes-title {
+  margin-top: 1rem;
+}
+
+.edit-current-reminder-button {
+  color: var(--white);
+  background-color: var(--sky-blue);
+}
+
+.delete-current-reminder-button {
+  color: var(--white);
+  background-color: var(--required-or-warning);
+  margin-bottom: 1rem;
+}
+
+.delete-current-reminder-button,
+.edit-current-reminder-button {
+  border-radius: 5px;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}

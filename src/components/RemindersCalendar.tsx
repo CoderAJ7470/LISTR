@@ -5,10 +5,15 @@ import { DayPicker } from '@daypicker/react';
 import { exitCalendar } from '../helpers/calendarHelpers';
 import { type CustomDateSelectionMode } from '../helpers/calendarHelpers';
 import type { DateRange } from '@daypicker/react';
+import {
+  type ReminderFrequency,
+  isRecurringReminderDate,
+} from '../helpers/calendarHelpers';
 
 import '../styles/remindersCalendar.scss';
 
 type RemindersCalendarProps = {
+  itemName: string;
   selectedDate: Date | undefined;
   selectedDateRange: DateRange | undefined;
   onSelectDateRange: (range: DateRange | undefined) => void;
@@ -19,9 +24,15 @@ type RemindersCalendarProps = {
   onGoBackToLists: () => void;
   customDateSelectionMode: CustomDateSelectionMode | null;
   onClearCustomDateSelection: () => void;
+  reminderFrequency: ReminderFrequency | null;
+  handleSaveReminder: () => Promise<void>;
+  canSaveReminder: boolean;
+  isSaving: boolean;
+  onGoBackToCurrentReminder?: () => void;
 };
 
 const RemindersCalendar = ({
+  itemName,
   selectedDate,
   selectedDateRange,
   onSelectDateRange,
@@ -32,8 +43,13 @@ const RemindersCalendar = ({
   onGoBackToLists,
   customDateSelectionMode,
   onClearCustomDateSelection,
+  reminderFrequency,
+  handleSaveReminder,
+  canSaveReminder,
+  isSaving,
+  onGoBackToCurrentReminder,
 }: RemindersCalendarProps) => {
-  let hasCustomSelection = false;
+  let hasMadeCustomSelection = false;
   const [isExiting, setIsExiting] = useState(false);
 
   /**
@@ -122,6 +138,11 @@ const RemindersCalendar = ({
             mode='single'
             selected={selectedDate}
             onSelect={onSelectDate}
+            modifiers={{
+              recurrence: (date) =>
+                isRecurringReminderDate(date, selectedDate, reminderFrequency),
+            }}
+            modifiersClassNames={{ recurrence: 'rdp-selected' }}
           />
         );
     }
@@ -129,33 +150,56 @@ const RemindersCalendar = ({
 
   // Determines whether the user has selected a custom date range, and if so, whether it is a continuous range of dates, or multiple non-continuous dates.
   if (customDateSelectionMode === 'range') {
-    hasCustomSelection = Boolean(selectedDateRange?.from);
+    hasMadeCustomSelection = Boolean(selectedDateRange?.from);
   } else if (customDateSelectionMode === 'multiple') {
-    hasCustomSelection = Boolean(selectedDates?.length);
+    hasMadeCustomSelection = Boolean(selectedDates?.length);
+  } else {
+    hasMadeCustomSelection = Boolean(selectedDate);
   }
 
   return (
-    <main
-      className={`reminder-calendar-screen${isExiting ? ' is-exiting' : ''}`}
+    <section
+      className={`reminder-calendar-screen ${isExiting ? ' is-exiting' : ''}`}
     >
       <div className='reminder-calendar-content'>
-        <h3>Select a reminder date for item</h3>
+        <h3>Select a reminder date for item "{itemName}"</h3>
 
         {renderDayPicker()}
       </div>
 
-      {hasCustomSelection && (
+      <div className='reminder-calendar-actions'>
+        <button
+          type='button'
+          className='frequency-selection-save-reminder-button'
+          onClick={handleSaveReminder}
+          disabled={!canSaveReminder || isSaving}
+        >
+          {isSaving ? 'Saving reminder...' : 'Save reminder'}
+        </button>
+
         <button
           type='button'
           className='clear-custom-date-selection-button'
           onClick={onClearCustomDateSelection}
-          disabled={isExiting}
+          disabled={!hasMadeCustomSelection}
         >
           Clear selected dates
         </button>
-      )}
 
-      <div className='reminder-calendar-actions'>
+        {onGoBackToCurrentReminder && (
+          <button
+            type='button'
+            className='back-to-current-reminders-button'
+            onClick={() =>
+              exitCalendar(isExiting, setIsExiting, onGoBackToCurrentReminder)
+            }
+            disabled={isExiting}
+          >
+            <i className='fa-solid fa-arrow-left'></i> Go back to current
+            reminder view
+          </button>
+        )}
+
         <button
           type='button'
           className='back-to-frequency-chooser-button'
@@ -177,7 +221,7 @@ const RemindersCalendar = ({
           <i className='fa-solid fa-arrow-left'></i> Exit and go back to lists
         </button>
       </div>
-    </main>
+    </section>
   );
 };
 

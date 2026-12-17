@@ -118,9 +118,31 @@
       font-size: 0.85rem;
       cursor: pointer;
 
+      &:active {
+        transform: scale(0.98);
+      }
+
       .item-reminders-icon {
         font-size: 0.7rem;
         vertical-align: center;
+      }
+
+      .item-reminders-alert {
+        position: absolute;
+        top: -6px;
+        right: -12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        padding: 0 2px;
+        border-radius: 50%;
+        color: var(--white);
+        background-color: var(--required-or-warning);
+        font-size: 0.75rem;
+        font-weight: bold;
+        line-height: 1;
       }
     }
   }
