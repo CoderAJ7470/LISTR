@@ -26,19 +26,19 @@ const ConfirmDeleteItemReminderModal = ({
 
         <div className='delete-item-reminder-modal-buttons'>
           <button
-            className='cancel-delete-reminder-button'
-            type='button'
-            onClick={onCancel}
-          >
-            Cancel
-          </button>
-
-          <button
             className='confirm-delete-reminder-button'
             type='button'
             onClick={onConfirmDelete}
           >
             Yes
+          </button>
+
+          <button
+            className='cancel-delete-reminder-button'
+            type='button'
+            onClick={onCancel}
+          >
+            Cancel
           </button>
         </div>
       </section>
