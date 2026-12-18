@@ -60,11 +60,16 @@
     background-color: var(--white);
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
+    border: 1px solid var(--off-black);
     border-radius: 5px;
   }
 
-  button {
+  button:not(.exit-to-lists-button) {
     margin-bottom: 0.5rem;
+  }
+
+  .exit-to-lists-button {
+    margin-bottom: 1rem;
   }
 }
 
